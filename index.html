@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Inside the Machine — How an LLM reads your prompt</title>
+<meta name="description" content="An interactive, animated walkthrough of the transformer pipeline: tokenization, embeddings, attention, softmax and the autoregressive loop — explained with one running sentence." />
+<meta name="color-scheme" content="dark" />
+<meta property="og:title" content="Inside the Machine — How an LLM reads your prompt" />
+<meta property="og:description" content="11 animated steps through the transformer architecture, using one sentence as the running example." />
+<meta property="og:type" content="website" />
+<link rel="stylesheet" href="assets/css/styles.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306070c'/%3E%3Cpath d='M8 20l4-8 4 8 4-8 4 8' stroke='%2322d3ee' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="bg__grid"></div>
+  <div class="bg__orb bg__orb--1"></div>
+  <div class="bg__orb bg__orb--2"></div>
+  <div class="bg__orb bg__orb--3"></div>
+  <div class="bg__vignette"></div>
+</div>
+
+<a class="skip" href="#s1">Skip to the pipeline</a>
+
+<!-- ───────────────────────── top bar ───────────────────────── -->
+<header class="topbar" id="topbar">
+  <div class="topbar__row">
+    <a class="brand" href="#top">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15l3.5-7L10 15l3.5-7L17 15l4-6"/></svg>
+      </span>
+      <span class="brand__txt">Inside&nbsp;the&nbsp;Machine</span>
+    </a>
+
+    <div class="topbar__meta">
+      <span class="topbar__label" id="topLabel">Introduction</span>
+      <span class="topbar__count"><b id="topNow">00</b><i>/</i>11</span>
+    </div>
+  </div>
+  <div class="topbar__track"><div class="topbar__fill" id="topFill"></div></div>
+</header>
+
+<!-- ───────────────────────── side rail ───────────────────────── -->
+<nav class="rail" id="rail" aria-label="Pipeline progress">
+  <ol class="rail__list" id="railList"></ol>
+</nav>
+
+<main id="top">
+
+  <!-- ───────────────────────── hero ───────────────────────── -->
+  <section class="hero" id="hero">
+    <div class="hero__inner">
+      <p class="tagline reveal">
+        <span class="dot"></span> An interactive walkthrough of the transformer
+      </p>
+
+      <h1 class="hero__title reveal">
+        How an <span class="grad">LLM</span> reads<br />your prompt
+      </h1>
+
+      <p class="hero__lede reveal">
+        Eleven steps, one sentence. We follow a single prompt all the way from
+        raw characters to a predicted next word — and watch the model build
+        meaning along the way.
+      </p>
+
+      <div class="hero__demo reveal" id="heroDemo" aria-hidden="true"></div>
+
+      <div class="hero__cta reveal">
+        <a class="btn btn--primary" href="#s1">
+          Start the walkthrough
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <span class="hero__hint">
+          <kbd>↓</kbd> scroll, or use <kbd>←</kbd> <kbd>→</kbd> to jump between steps
+        </span>
+      </div>
+    </div>
+
+    <div class="scrollcue" aria-hidden="true"><span></span></div>
+  </section>
+
+  <!-- ───────────────────────── steps ───────────────────────── -->
+
+  <section class="step" id="s1" data-step="1" data-label="Input">
+    <div class="step__inner">
+      <div class="step__copy">
+        <p class="eyebrow"><b>01</b> Input</p>
+        <h2 class="step__title">The raw prompt</h2>
+        <p class="step__lede">
+          You type a sentence. To the model it isn&rsquo;t words yet — just a
+          string of characters waiting to be cut into pieces.
+        </p>
+        <p class="step__note">Our running example, all the way down.</p>
+      </div>
+      <div class="step__stage"><div class="frame" data-stage="input" data-frame-label="input"></div></div>
+    </div>
+  </section>
+
+  <section class="step" id="s2" data-step="2" data-label="Tokens">
+    <div class="step__inner">
+      <div class="step__copy">
+        <p class="eyebrow"><b>02</b> Tokenization</p>
+        <h2 class="step__title">Cut into tokens</h2>
+        <p class="step__lede">
+          The text is chopped into tokens — frequent chunks the model already
+          knows. Not quite words, not quite letters.
+        </p>
+        <p class="step__note">Hover a token to see the ID it maps to.</p>
+      </div>
+      <div class="step__stage"><div class="frame" data-stage="tokens" data-frame-label="tokenizer"></div></div>
+    </div>
+  </section>
+
+  <section class="step" id="s3" data-step="3" data-label="Embeddings">
+    <div class="step__inner">
+      <div class="step__copy">
+        <p class="eyebrow"><b>03</b> Input Embeddings</p>
+        <h2 class="step__title">Words become numbers</h2>
+        <p class="step__lede">
+          Every token ID is swapped for a long list of numbers — a vector.
+          Tokens with similar meanings get similar patterns.
+        </p>
+        <p class="step__note">Shown: 16 of ~4,096 dimensions.</p>
+      </div>
+      <div class="step__stage"><div class="frame" data-stage="embed" data-frame-label="embedding lookup"></div></div>
+    </div>
+  </section>
+
+  <section class="step" id="s4" data-step="4" data-label="Position">
+    <div class="step__inner">
+      <div class="step__copy">
+        <p class="eyebrow"><b>04</b> Positional Encoding</p>
+        <h2 class="step__title">Where each token sits</h2>
+        <p class="step__lede">
+          Vectors carry meaning but no order. A position signal is added on top,
+          so <em>&ldquo;Bangladesh&rsquo;s first&rdquo;</em> can never be confused with
+          <em>&ldquo;first Bangladesh&rsquo;s&rdquo;</em>.
+        </p>
+        <p class="step__note">The wave is the signal being added.</p>
+      </div>
+      <div class="step__stage"><div class="frame" data-stage="pos" data-frame-label="positional encoding"></div></div>
+    </div>
+  </section>
+
+  <section class="step step--hero" id="s5" data-step="5" data-label="Attention">
+    <div class="step__inner">
+      <div class="step__copy">
+        <p class="eyebrow"><b>05</b> Multi-Head Attention</p>
+        <h2 class="step__title">Every token looks at every other</h2>
+        <p class="step__lede">
+          Each token asks the rest of the sentence: <em>who matters to me?</em>
+          Several heads ask it at once, each hunting a different kind of
+          relationship.
+        </p>
+        <p class="step__note">Hover a head or a token to isolate its links.</p>
+      </div>
+      <div class="step__stage"><div class="frame frame--tall" data-stage="attn" data-frame-label="self-attention"></div></div>
+    </div>
+  </section>
+
+  <section class="step" id="s6" data-step="6" data-label="Feed-Forward">
+    <div class="step__inner">
+      <div class="step__copy">
+        <p class="eyebrow"><b>06</b> Feed-Forward</p>
+        <h2 class="step__title">A private moment to think</h2>
+        <p class="step__lede">
+          Each token vector passes alone through the same small neural network,
+          which reshapes what attention just gathered.
+        </p>
+        <p class="step__note">Same weights, one token at a time.</p>
+      </div>
+      <div class="step__stage"><div class="frame" data-stage="ffn" data-frame-label="feed-forward network"></div></div>
+    </div>
+  </section>
+
+  <section class="step" id="s7" data-step="7" data-label="Stack &times;N">
+    <div class="step__inner">
+      <div class="step__copy">
+        <p class="eyebrow"><b>07</b> Repeat &times; N</p>
+        <h2 class="step__title">Stack it, over and over</h2>
+        <p class="step__lede">
+          Attention plus feed-forward is one layer. Stack dozens of them and
+          each layer refines the picture the one below it built.
+        </p>
+        <p class="step__note">Early layers catch grammar, later ones catch meaning.</p>
+      </div>
+      <div class="step__stage"><div class="frame frame--tall" data-stage="stack" data-frame-label="decoder stack"></div></div>
+    </div>
+  </section>
+
+  <section class="step" id="s8" data-step="8" data-label="Masking">
+    <div class="step__inner">
+      <div class="step__copy">
+        <p class="eyebrow"><b>08</b> Masked Attention</p>
+        <h2 class="step__title">No peeking ahead</h2>
+        <p class="step__lede">
+          While generating, a token may only look backwards. Everything to its
+          right is masked out — otherwise the model would be reading the answer.
+        </p>
+        <p class="step__note">Grey cells are blocked before the softmax runs.</p>
+      </div>
+      <div class="step__stage"><div class="frame frame--tall" data-stage="mask" data-frame-label="causal mask"></div></div>
+    </div>
+  </section>
+
+  <section class="step" id="s9" data-step="9" data-label="Softmax">
+    <div class="step__inner">
+      <div class="step__copy">
+        <p class="eyebrow"><b>09</b> Linear + Softmax</p>
+        <h2 class="step__title">Scores for the whole vocabulary</h2>
+        <p class="step__lede">
+          The final vector is projected onto every token the model knows, then
+          squashed into probabilities that add up to 1.
+        </p>
+        <p class="step__note">~50,000 candidates. Here are the ones that matter.</p>
+      </div>
+      <div class="step__stage"><div class="frame frame--tall" data-stage="softmax" data-frame-label="logits → probabilities"></div></div>
+    </div>
+  </section>
+
+  <section class="step" id="s10" data-step="10" data-label="Prediction">
+    <div class="step__inner">
+      <div class="step__copy">
+        <p class="eyebrow"><b>10</b> Output Prediction</p>
+        <h2 class="step__title">One token is chosen</h2>
+        <p class="step__lede">
+          The winner is sampled from that distribution. Not always the top pick —
+          temperature decides how adventurous the model is allowed to be.
+        </p>
+        <p class="step__note">At temperature 0 it always takes the highest bar.</p>
+      </div>
+      <div class="step__stage"><div class="frame" data-stage="predict" data-frame-label="sampling"></div></div>
+    </div>
+  </section>
+
+  <section class="step" id="s11" data-step="11" data-label="Loop">
+    <div class="step__inner">
+      <div class="step__copy">
+        <p class="eyebrow"><b>11</b> Autoregressive Loop</p>
+        <h2 class="step__title">Then it does it all again</h2>
+        <p class="step__lede">
+          The chosen token is glued onto the input and the entire pipeline runs
+          once more. One token at a time, until the model decides to stop.
+        </p>
+        <p class="step__note">Every word you read cost a full pass through the stack.</p>
+      </div>
+      <div class="step__stage"><div class="frame frame--tall" data-stage="loop" data-frame-label="generation loop"></div></div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── reflection ───────────────────────── -->
+  <section class="reflect" id="reflect">
+    <div class="reflect__inner">
+      <p class="eyebrow reveal"><b>&mdash;</b> One last thing</p>
+      <h2 class="reflect__title reveal">Is this just autocomplete?</h2>
+      <p class="reflect__lede reveal">
+        Technically, yes: it predicts the next token. But <em>just</em> is doing an
+        enormous amount of work in that sentence.
+      </p>
+
+      <div class="compare" id="compare">
+        <article class="compare__card compare__card--old reveal">
+          <header class="compare__head">
+            <span class="compare__tag">Phone keyboard</span>
+            <h3>Statistical autocomplete</h3>
+          </header>
+          <div class="compare__viz" data-viz="old"></div>
+          <ul class="compare__list">
+            <li><span>Looks at</span><b>the last word or two</b></li>
+            <li><span>Learns</span><b>how often pairs co-occur</b></li>
+            <li><span>Memory</span><b>a frequency table</b></li>
+            <li><span>Context</span><b>2&ndash;3 tokens</b></li>
+          </ul>
+          <p class="compare__out">
+            <code>&hellip;Bangladesh&rsquo;s first</code>
+            <span class="arw">&rarr;</span>
+            <b class="cold">&ldquo;time&rdquo;</b>
+          </p>
+        </article>
+
+        <article class="compare__card compare__card--new reveal">
+          <header class="compare__head">
+            <span class="compare__tag compare__tag--hot">Transformer</span>
+            <h3>Attention-based prediction</h3>
+          </header>
+          <div class="compare__viz" data-viz="new"></div>
+          <ul class="compare__list">
+            <li><span>Looks at</span><b>every token, all at once</b></li>
+            <li><span>Learns</span><b>how tokens relate</b></li>
+            <li><span>Memory</span><b>billions of learned weights</b></li>
+            <li><span>Context</span><b>thousands of tokens</b></li>
+          </ul>
+          <p class="compare__out">
+            <code>&hellip;Bangladesh&rsquo;s first</code>
+            <span class="arw">&rarr;</span>
+            <b class="hot">&ldquo;group-buying&rdquo;</b>
+          </p>
+        </article>
+      </div>
+
+      <p class="reflect__close reveal">
+        Both machines answer the same question. Only one of them had to work out
+        that <span class="hl">ShareDeal</span> is a company, that
+        <span class="hl">Bangladesh&rsquo;s first</span> wants a category next, and
+        that the two facts belong together.
+      </p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="foot__inner">
+      <p class="foot__note">
+        An educational visualisation of the transformer architecture, built as a
+        single static page with no framework and no build step.
+      </p>
+      <p class="foot__meta">
+        Inspired by <em>Attention Is All You Need</em> (Vaswani et al., 2017).
+        Numbers are illustrative, chosen for clarity over precision.
+      </p>
+      <a class="foot__top" href="#top">Back to the top &uarr;</a>
+    </div>
+  </footer>
+
+</main>
+
+<script src="assets/js/app.js"></script>
+</body>
+</html>
