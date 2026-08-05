@@ -37,6 +37,10 @@
 
   --rail-w: 172px;
   --pad-x: clamp(20px, 5vw, 72px);
+  /* one shared layout shell — the rail and the step grid both align to it,
+     so they can never drift apart at wide viewports */
+  --shell: 1400px;
+  --rail-gap: clamp(24px, 3.4vw, 56px);
 }
 
 /* ---------- reset ---------- */
@@ -190,15 +194,21 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
    ========================================================================== */
 .rail {
   position: fixed; z-index: 80;
-  left: max(18px, calc((100vw - 1500px) / 2 + 8px));
+  left: 0; right: 0;
+  padding: 0 var(--pad-x);
   top: 50%; transform: translateY(-50%);
-  width: var(--rail-w);
   opacity: 0; pointer-events: none;
   transition: opacity .5s var(--ease);
 }
-.rail.is-on { opacity: 1; pointer-events: auto; }
+.rail.is-on { opacity: 1; }
+.rail__inner { max-width: var(--shell); margin: 0 auto; }
 
-.rail__list { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.rail__list {
+  position: relative; display: flex; flex-direction: column; gap: 2px;
+  width: var(--rail-w);
+  pointer-events: none;
+}
+.rail.is-on .rail__list { pointer-events: auto; }
 .rail__list::before {
   content: ""; position: absolute; left: 10px; top: 12px; bottom: 12px;
   width: 1px; background: var(--line);
@@ -1072,19 +1082,37 @@ kbd {
    responsive
    ========================================================================== */
 @media (min-width: 1180px) {
-  .step__inner { margin-left: calc(var(--rail-w) + 28px); max-width: 1150px; }
+  /* column 1 is the rail's reserved lane — the rail itself is fixed-positioned
+     into exactly this slot, so the two stay locked together at any width */
+  .step__inner {
+    max-width: var(--shell);
+    margin: 0 auto;
+    grid-template-columns: var(--rail-w) minmax(260px, 400px) minmax(0, 1fr);
+    column-gap: var(--rail-gap);
+  }
+  .step__copy  { grid-column: 2; }
+  .step__stage { grid-column: 3; }
+
+  /* the closing sections line up with the copy column */
+  .reflect__inner, .foot__inner {
+    max-width: var(--shell);
+    padding-left: calc(var(--rail-w) + var(--rail-gap));
+  }
 }
 @media (max-width: 1179px) {
   .rail {
     left: 0; right: 0; top: auto; bottom: 0; transform: none;
     width: 100%;
     background: linear-gradient(0deg, rgba(6,7,12,.94), rgba(6,7,12,.55));
+    pointer-events: auto;
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-top: 1px solid var(--line);
     padding: 9px max(12px, env(safe-area-inset-left)) max(9px, env(safe-area-inset-bottom));
   }
+  .rail__inner { max-width: none; margin: 0; }
   .rail__list {
+    width: auto; pointer-events: auto;
     flex-direction: row; gap: 4px;
     overflow-x: auto; scrollbar-width: none;
     scroll-snap-type: x proximity;
